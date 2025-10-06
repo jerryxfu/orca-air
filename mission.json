@@ -1,0 +1,28 @@
+{
+    "waypoints": [
+        [
+            47.398039859999997,
+            8.5455725400000002,
+            15.0
+        ],
+        [
+            47.398139859999997,
+            8.5455725400000002,
+            15.0
+        ],
+        [
+            47.398139859999997,
+            8.5456725400000002,
+            15.0
+        ],
+        [
+            47.398039859999997,
+            8.5456725400000002,
+            15.0
+        ]
+    ],
+    "home_position": null,
+    "created_by": "MAVSDK Semi-Autonomous Drone",
+    "description": "Default square mission pattern for testing and demonstration"
+}
+

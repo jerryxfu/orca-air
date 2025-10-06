@@ -1,0 +1,20 @@
+connection:
+  string: udp://:14540
+  timeout: 10
+
+flight:
+  max_altitude: 50.0
+  default_speed: 5.0
+  takeoff_altitude: 10.0
+  landing_speed: 1.0
+
+safety:
+  min_battery_percent: 20.0
+  max_wind_speed: 10.0
+  geofence_radius: 100.0
+  emergency_land_battery: 15.0
+
+mission:
+  waypoint_radius: 2.0
+  hover_time: 3.0
+  auto_continue: true
