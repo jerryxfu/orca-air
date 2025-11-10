@@ -2,51 +2,55 @@ import asyncio
 from mavsdk import System
 import logging
 
-logging.basicConfig(level=logging.DEBUG)
-# Run `hostname -I` to get the WSL IP address
-HOSTNAME = "0.0.0.0"
+import commands.commands as commands
+import commands.offboard as offboard
+
+logging.basicConfig(level=logging.INFO)
 
 """
-What works so far:
-1. make px4_sitl gz_x500
-2. mavlink stop-all
-# ~~3. (in a second terminal) socat UDP4-LISTEN:14540,bind=0.0.0.0,reuseaddr,fork UDP4:127.0.0.1:14540~~
-3. discover the host ip with cat /etc/resolv.conf | grep nameserver
-# 14550: PX4 sends to MAVSDK, 14540: MAVSDK sends to PX4, -t: PX4 targets the host
-4. mavlink start -u 14550 -r 4000000 -t 10.255.255.254 -p -o 14540
-# 4. mavlink start -u 14540 -r 4000000 -t 10.255.255.254 -p
-5. run the script
+What works (PX4 in WSL2, Python script on Windows):
+1. In WSL: make px4_sitl gz_x500 (_baylands)
+make px4_sitl gz_x500_baylands
+2. In PX4 console: mavlink stop-all
+3. Get Windows host IP: cat /etc/resolv.conf | grep nameserver
+4. In PX4 console: mavlink start -x -u 14550 -r 4000000 -t <WINDOWS_IP> -o 14550 -p
+mavlink start -x -u 14550 -r 4000000 -t 172.26.128.1 -o 14550 -p
+5. In Windows PowerShell (as Admin):
+   New-NetFirewallRule -DisplayName "MAVSDK UDP 14550" -Direction Inbound -Protocol UDP -LocalPort 14550 -Action Allow
+6. Run the script (udpin://0.0.0.0:14550 to listen for PX4)
 """
+
+HOSTNAME = "0.0.0.0"
 
 
 async def run():
     drone = System()
-    print("Attempting to connect to drone via UDP...")
-    await drone.connect(system_address=f"udpin://{HOSTNAME}:14540")
+    print(f"Attempting to connect to drone at {HOSTNAME}:14550...")
+    await drone.connect(system_address=f"udpin://{HOSTNAME}:14550")
 
     print("Waiting for drone to connect...")
     async for state in drone.core.connection_state():
         if state.is_connected:
-            print("Connected to drone")
+            print("✓ Connected to drone")
             break
 
     print("Waiting for drone to have a global position estimate...")
     async for health in drone.telemetry.health():
         print(f"Health: {health}")
         if health.is_global_position_ok and health.is_home_position_ok:
-            print("Global position estimate OK")
+            print("✓ Global position estimate OK")
             break
 
-    print("-- Arming")
-    await drone.action.arm()
-
-    print("-- Taking off")
-    await drone.action.takeoff()
-
-    await asyncio.sleep(10)
-
-    print("-- Landing")
-    await drone.action.land()
+    await commands.arm(drone)
+    await commands.takeoff(drone)
+    await asyncio.sleep(1)
+    await offboard.fly_forward(drone, speed=1.0, duration=2.0)
+    await offboard.fly_right(drone, speed=1.0, duration=2.0)
+    await offboard.fly_backward(drone, speed=1.0, duration=2.0)
+    await offboard.fly_left(drone, speed=1.0, duration=2.0)
+    await asyncio.sleep(1)
+    await commands.land(drone)
+    # await commands.disarm(drone)
 
 
 if __name__ == "__main__":
