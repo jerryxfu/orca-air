@@ -6,7 +6,7 @@ This project uses **PX4 SITL** with **Gazebo** for drone simulation. Follow thes
 
 ### 1. Prerequisites
 
-- **WSL2** with Ubuntu 22.04+ installed
+- **WSL2** with Ubuntu installed
 - **Python 3** and **pip**
 - **Git**
 
@@ -16,17 +16,7 @@ Open your WSL terminal and run:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-
-sudo apt install git python3-pip ninja-build libimage-exiftool-perl \
-build-essential genromfs python3-empy python3-toml python3-numpy \
-python3-yaml python3-dev python3-jinja2 python3-pygments \
-python3-setuptools openjdk-17-jdk python3-packaging python3-opencv python3-pyqt5 -y
-```
-
-PX4-specific Python package
-
-```bash
-pip install pyulog
+sudo apt install git python3-pip build-essential -y
 ```
 
 ### 3. Clone PX4 Autopilot
@@ -36,17 +26,60 @@ git clone https://github.com/PX4/PX4-Autopilot.git --recursive
 cd PX4-Autopilot
 ```
 
-### 5. Launch the Simulator
+Install PX4 dependencies:
+
+```
+bash Tools/setup/ubuntu.sh
+```
+
+### 4. Launch the Simulator
 
 For **Gazebo**:
 
 https://docs.px4.io/main/en/sim_gazebo_gz/
 
 ```bash
-make px4_sitl gz_x500_mono_cam_aruco
+make px4_sitl gz_x500_mono_cam_baylands
 ```
 
 ### 6. Connect a Ground Station
 
-**Option A — QGroundControl:** Install QGroundControl on Windows. It should auto-detect the simulator.
-**Option B — MAVSDK (Python):** Connect programmatically via `udp://:14540` to send commands and receive telemetry.
+**QGroundControl:** Install QGroundControl on Windows. It should auto-detect the simulator.
+
+**MAVSDK (Python):** Connect programmatically via `udp://:14550` to send commands and receive telemetry.
+
+1. In WSL, find the Windows host IP
+
+```
+ip route show | grep -i default | awk '{ print $3}'
+```
+
+2. In WSL, start the simulator:
+
+```
+make px4_sitl gz_x500_baylands
+```
+
+3. In PX4 console:
+
+```
+mavlink stop-all
+```
+
+4. In PX4 console, start mavsdk server:
+
+```
+mavlink start -x -u 14550 -r 4000000 -t <WINDOWS_IP> -o 14550 -p
+```
+
+> 172.21.160.1, 172.26.128.1
+
+5. Run the script.
+
+### Troubleshooting
+
+In Windows PowerShell (as Admin):
+
+- `New-NetFirewallRule -DisplayName "MAVSDK UDP 14550 Inbound" -Direction Inbound -Protocol UDP -LocalPort 14550 -Action Allow`
+- `New-NetFirewallRule -DisplayName "MAVSDK UDP 14550 Outbound" -Direction Outbound -Protocol UDP -LocalPort 14550 -Action Allow`
+- Create an Outbound rule for the mavsdk server. It is already present in Inbound

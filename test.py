@@ -7,19 +7,6 @@ import commands.offboard as offboard
 
 logging.basicConfig(level=logging.INFO)
 
-"""
-What works (PX4 in WSL2, Python script on Windows):
-1. In WSL: make px4_sitl gz_x500 (_baylands)
-make px4_sitl gz_x500_baylands
-2. In PX4 console: mavlink stop-all
-3. Get Windows host IP: cat /etc/resolv.conf | grep nameserver
-4. In PX4 console: mavlink start -x -u 14550 -r 4000000 -t <WINDOWS_IP> -o 14550 -p
-mavlink start -x -u 14550 -r 4000000 -t 172.26.128.1 -o 14550 -p
-5. In Windows PowerShell (as Admin):
-   New-NetFirewallRule -DisplayName "MAVSDK UDP 14550" -Direction Inbound -Protocol UDP -LocalPort 14550 -Action Allow
-6. Run the script (udpin://0.0.0.0:14550 to listen for PX4)
-"""
-
 HOSTNAME = "0.0.0.0"
 
 
@@ -50,7 +37,7 @@ async def run():
     await offboard.fly_left(drone, speed=1.0, duration=2.0)
     await asyncio.sleep(1)
     await commands.land(drone)
-    # await commands.disarm(drone)
+    await commands.disarm(drone)
 
 
 if __name__ == "__main__":
