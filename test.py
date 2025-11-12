@@ -2,7 +2,7 @@ import asyncio
 from mavsdk import System
 import logging
 
-import commands.commands as commands
+import commands.commands as cmds
 import commands.offboard as offboard
 
 logging.basicConfig(level=logging.INFO)
@@ -28,16 +28,19 @@ async def run():
             print("✓ Global position estimate OK")
             break
 
-    await commands.arm(drone)
-    await commands.takeoff(drone)
-    await asyncio.sleep(1)
-    await offboard.fly_forward(drone, speed=1.0, duration=2.0)
-    await offboard.fly_right(drone, speed=1.0, duration=2.0)
-    await offboard.fly_backward(drone, speed=1.0, duration=2.0)
-    await offboard.fly_left(drone, speed=1.0, duration=2.0)
-    await asyncio.sleep(1)
-    await commands.land(drone)
-    await commands.disarm(drone)
+    await cmds.arm(drone, force=False)
+    await cmds.takeoff(drone)
+    await cmds.hold(drone, 2)
+    await offboard.fly_forward(drone, speed=1.0, duration=3.0)
+    await offboard.hold_position(drone, 2)
+    await offboard.fly_right(drone, speed=1.0, duration=3.0)
+    await offboard.hold_position(drone, 2)
+    await offboard.fly_backward(drone, speed=1.0, duration=3.0)
+    await offboard.hold_position(drone, 2)
+    await offboard.fly_left(drone, speed=1.0, duration=3.0)
+    await cmds.hold(drone, 2)
+    await cmds.land(drone)
+    await cmds.disarm(drone)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
 """Movement commands using offboard mode."""
 import asyncio
 import logging
+
 from mavsdk import System
-from mavsdk.offboard import VelocityNedYaw, VelocityBodyYawspeed
+from mavsdk.offboard import VelocityNedYaw
+from mavsdk.telemetry import FlightMode
 
 logger = logging.getLogger(__name__)
 
@@ -30,23 +32,30 @@ async def fly_velocity(
         True if successful
     """
     try:
-        # Start offboard mode if not already started
         logger.info(f"Flying with velocity [N:{velocity_north}, E:{velocity_east}, D:{velocity_down}] for {duration}s")
-
         await drone.offboard.set_velocity_ned(
             VelocityNedYaw(velocity_north, velocity_east, velocity_down, yaw_deg)
         )
+        # Start offboard mode if not already started
+        # async for flight_mode in drone.telemetry.flight_mode():
+        #     if flight_mode != FlightMode.OFFBOARD:
+        #         await drone.offboard.start()
+        #         logger.info("✓ Offboard mode started")
+        #     break
+        #
+        # end_time = asyncio.get_event_loop().time() + duration
+        # while asyncio.get_event_loop().time() < end_time:
+        #     await drone.offboard.set_velocity_ned(
+        #         VelocityNedYaw(velocity_north, velocity_east, velocity_down, yaw_deg)
+        #     )
 
-        # Try to start offboard mode (will fail silently if already started)
-        try:
+        if not await drone.offboard.is_active():
             await drone.offboard.start()
-        except:
-            pass  # Already in offboard mode
+            logger.info("✓ Offboard mode started")
 
         await asyncio.sleep(duration)
         logger.info("✓ Velocity command complete")
         return True
-
     except Exception as e:
         logger.error(f"Velocity command failed: {e}")
         return False
@@ -135,3 +144,24 @@ async def fly_to_position(
         logger.error(f"Goto position failed: {e}")
         return False
     return False
+
+
+async def hold_position(drone: System, duration: float) -> None:
+    """
+    Hold position while in offboard mode by sending zero velocity.
+
+    Args:
+        drone: MAVSDK System instance
+        duration: Time to hold in seconds
+    """
+    logger.info(f"Holding position for {duration}s (offboard)...")
+
+    # Send zero velocity to hold position
+    end_time = asyncio.get_event_loop().time() + duration
+    while asyncio.get_event_loop().time() < end_time:
+        await drone.offboard.set_velocity_ned(
+            VelocityNedYaw(0.0, 0.0, 0.0, 0.0)
+        )
+        await asyncio.sleep(0.05)
+
+    logger.info("✓ Hold complete")

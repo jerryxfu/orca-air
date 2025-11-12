@@ -32,21 +32,13 @@ Install PX4 dependencies:
 bash Tools/setup/ubuntu.sh
 ```
 
-### 4. Launch the Simulator
-
-For **Gazebo**:
-
-https://docs.px4.io/main/en/sim_gazebo_gz/
-
-```bash
-make px4_sitl gz_x500_mono_cam_baylands
-```
-
-### 6. Connect a Ground Station
+### 4. Run the simulator
 
 **QGroundControl:** Install QGroundControl on Windows. It should auto-detect the simulator.
 
 **MAVSDK (Python):** Connect programmatically via `udp://:14550` to send commands and receive telemetry.
+
+https://docs.px4.io/main/en/sim_gazebo_gz/
 
 1. In WSL, find the Windows host IP
 
@@ -56,8 +48,12 @@ ip route show | grep -i default | awk '{ print $3}'
 
 2. In WSL, start the simulator:
 
-```
-make px4_sitl gz_x500_baylands
+```bash
+make px4_sitl gz_x500 PX4_GZ_WORLD=baylands
+or
+make px4_sitl gz_x500_mono_cam PX4_GZ_WORLD=baylands
+or
+make px4_sitl gz_x500 HEADLESS=1
 ```
 
 3. In PX4 console:
@@ -73,6 +69,7 @@ mavlink start -x -u 14550 -r 4000000 -t <WINDOWS_IP> -o 14550 -p
 ```
 
 > 172.21.160.1, 172.26.128.1
+> mavlink start -x -u 14550 -r 4000000 -t 172.21.160.1 -o 14550 -p
 
 5. Run the script.
 

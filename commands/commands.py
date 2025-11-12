@@ -1,12 +1,14 @@
 """Basic drone commands with completion waiting."""
 import asyncio
 import logging
+
 from mavsdk import System
+from mavsdk.telemetry import FlightMode
 
 logger = logging.getLogger(__name__)
 
 
-async def arm(drone: System, timeout: float = 10.0) -> bool:
+async def arm(drone: System, force: bool, timeout: float = 10.0) -> bool:
     """
     Arm the drone and wait for confirmation.
 
@@ -18,16 +20,20 @@ async def arm(drone: System, timeout: float = 10.0) -> bool:
         True if armed successfully, False otherwise
     """
     try:
-        async for health in drone.telemetry.health():
-            if not health.is_armable:
-                logger.warning("Drone is not armable yet. Waiting...")
-                await asyncio.sleep(1)
-            else:
-                await asyncio.sleep(1)
-                break
+        if force:
+            logger.warning("Forcing arming...")
+            await drone.action.arm_force()
+        else:
+            async for health in drone.telemetry.health():
+                if not health.is_armable:
+                    logger.warning("Drone is not armable yet. Waiting...")
+                    logger.info(drone.telemetry.status_text())
+                    await asyncio.sleep(1)
+                else:
+                    break
 
-        logger.info("Arming drone...")
-        await drone.action.arm()
+            logger.info("Arming drone...")
+            await drone.action.arm()
 
         # Wait for armed confirmation
         start_time = asyncio.get_event_loop().time()
@@ -76,7 +82,7 @@ async def disarm(drone: System, timeout: float = 10.0) -> bool:
     return False
 
 
-async def takeoff(drone: System, target_altitude: float = 2.5, timeout: float = 30.0) -> bool:
+async def takeoff(drone: System, target_altitude: float = 2.5, tolerance: float = 0.2, timeout: float = 30.0) -> bool:
     """
     Take off and wait until the target altitude is reached.
 
@@ -99,8 +105,8 @@ async def takeoff(drone: System, target_altitude: float = 2.5, timeout: float = 
             current_alt = position.relative_altitude_m
             logger.info(f"Altitude: {current_alt:.1f}m / {target_altitude}m")
 
-            # Consider reached if within 90% of target
-            if current_alt >= target_altitude * 0.9:
+            # Consider reached if within tolerance
+            if abs(current_alt - target_altitude) < tolerance or current_alt >= target_altitude:
                 logger.info(f"✓ Takeoff complete at {current_alt:.1f}m")
                 return True
 
@@ -126,6 +132,9 @@ async def land(drone: System, timeout: float = 15.0) -> bool:
         True if landed successfully, False otherwise
     """
     try:
+        # if await drone.offboard.is_active():
+        #     logger.info("Stopping offboard mode")
+        #     await drone.offboard.stop()
         logger.info("Landing...")
         await drone.action.land()
 
@@ -154,6 +163,11 @@ async def hold(drone: System, duration: float) -> None:
         drone: MAVSDK System instance
         duration: Time to hold in seconds
     """
+    async for flight_mode in drone.telemetry.flight_mode():
+        if flight_mode != FlightMode.HOLD:
+            await drone.action.hold()
+        break
+
     logger.info(f"Holding position for {duration}s...")
     await asyncio.sleep(duration)
     logger.info("✓ Hold complete")
