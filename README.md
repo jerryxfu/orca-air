@@ -69,7 +69,8 @@ mavlink start -x -u 14550 -r 4000000 -t <WINDOWS_IP> -o 14550 -p
 ```
 
 > 172.21.160.1, 172.26.128.1
-> mavlink start -x -u 14550 -r 4000000 -t 172.21.160.1 -o 14550 -p
+mavlink start -x -u 14550 -r 4000000 -t 172.21.160.1 -o 14550 -p
+mavlink start -x -u 14550 -r 4000000 -t 172.26.128.1 -o 14550 -p
 
 5. Run the script.
 

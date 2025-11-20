@@ -6,7 +6,7 @@ import asyncio
 import logging
 
 from config import DroneConfig
-from drone_controller import DroneController
+from commands.drone_controller import DroneController
 
 # Configure logging
 logging.basicConfig(
@@ -19,25 +19,21 @@ logger = logging.getLogger(__name__)
 
 async def main():
     """Main application entry point."""
+    drone = None
     try:
-        # Load configuration
         config = DroneConfig()
-
-        # Initialize drone controller
         drone = DroneController(config.connection_string)
-
-        # Connect to drone
         await drone.connect()
 
         # Run the main mission loop
-        await drone.run_mission()
+        # await drone.run_mission()
 
     except KeyboardInterrupt:
         logger.info("Mission interrupted by user")
     except Exception as e:
         logger.error(f"Mission failed: {e}")
     finally:
-        if 'drone' in locals():
+        if drone is not None:
             await drone.disconnect()
 
 

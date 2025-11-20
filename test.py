@@ -2,8 +2,8 @@ import asyncio
 from mavsdk import System
 import logging
 
-import commands.commands as cmds
-import commands.offboard as offboard
+from commands.drone_commands import DroneCommands
+from commands.offboard import OffboardCommands
 
 logging.basicConfig(level=logging.INFO)
 
@@ -28,19 +28,24 @@ async def run():
             print("✓ Global position estimate OK")
             break
 
-    await cmds.arm(drone, force=False)
-    await cmds.takeoff(drone)
-    await cmds.hold(drone, 2)
-    await offboard.fly_forward(drone, speed=1.0, duration=3.0)
-    await offboard.hold_position(drone, 2)
-    await offboard.fly_right(drone, speed=1.0, duration=3.0)
-    await offboard.hold_position(drone, 2)
-    await offboard.fly_backward(drone, speed=1.0, duration=3.0)
-    await offboard.hold_position(drone, 2)
-    await offboard.fly_left(drone, speed=1.0, duration=3.0)
-    await cmds.hold(drone, 2)
-    await cmds.land(drone)
-    await cmds.disarm(drone)
+    # Initialize command objects
+    cmds = DroneCommands(drone)
+    offboard = OffboardCommands(drone)
+
+    # Execute flight commands using the new class-based structure
+    await cmds.arm(force=False)
+    await cmds.takeoff()
+    await cmds.hold(2)
+    await offboard.fly_forward(speed=1.0, duration=3.0)
+    await offboard.hold_position(2)
+    await offboard.fly_right(speed=1.0, duration=3.0)
+    await offboard.hold_position(2)
+    await offboard.fly_backward(speed=1.0, duration=3.0)
+    await offboard.hold_position(2)
+    await offboard.fly_left(speed=1.0, duration=3.0)
+    await cmds.hold(2)
+    await cmds.land()
+    await cmds.disarm()
 
 
 if __name__ == "__main__":

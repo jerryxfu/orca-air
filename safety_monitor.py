@@ -86,8 +86,7 @@ class SafetyMonitor:
     async def check_weather(self, drone: System):
         """Check weather conditions (wind speed, etc.)."""
         try:
-            # Note: Wind speed telemetry might not be available on all systems
-            # This is a placeholder for weather monitoring
+            # placeholder for weather monitoring
             pass
         except Exception as e:
             logger.error(f"Weather check failed: {e}")

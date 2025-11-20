@@ -20,8 +20,8 @@ class DroneConfig:
         # Default configuration
         self.defaults = {
             'connection': {
-                'string': 'udp://:14540',
-                'timeout': 10
+                'string': 'udpin://0.0.0.0:14550',
+                'timeout': 15
             },
             'flight': {
                 'max_altitude': 50.0,
@@ -33,7 +33,9 @@ class DroneConfig:
                 'min_battery_percent': 20.0,
                 'max_wind_speed': 10.0,
                 'geofence_radius': 100.0,
-                'emergency_land_battery': 15.0
+                'emergency_land_battery': 15.0,
+                'max_horizontal_speed': 15.0,
+                'max_vertical_speed': 5.0
             },
             'mission': {
                 'waypoint_radius': 2.0,
@@ -48,17 +50,20 @@ class DroneConfig:
     def load_config(self):
         """Load configuration from file if it exists."""
         config_path = Path(self.config_file)
+
         if config_path.exists():
             try:
                 with open(config_path, 'r') as f:
                     file_config = yaml.safe_load(f)
+
                     if file_config:
                         self.config.update(file_config)
                         logger.info(f"Configuration loaded from {self.config_file}")
             except Exception as e:
                 logger.warning(f"Failed to load config file: {e}, using defaults")
         else:
-            self.save_config()  # Create default config file
+            # Save defaults if config file does not exist
+            self.save_config()
 
     def save_config(self):
         """Save current configuration to file."""
